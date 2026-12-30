@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tiga bidang spektrum: channel 1, 6, dan 11. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#3FA7D6"
+        android:pathData="M26,72 L30,54 L40,54 L44,72 Z" />
+    <path
+        android:fillColor="#F0BC55"
+        android:pathData="M45,72 L49,36 L59,36 L63,72 Z" />
+    <path
+        android:fillColor="#3FA7D6"
+        android:pathData="M64,72 L68,47 L78,47 L82,72 Z" />
+</vector>

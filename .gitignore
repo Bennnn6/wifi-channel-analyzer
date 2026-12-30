@@ -1,0 +1,33 @@
+# Flutter dan Dart
+.dart_tool/
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Android
+/android/.gradle/
+/android/.kotlin/
+/android/captures/
+/android/local.properties
+/android/gradlew
+/android/gradlew.bat
+/android/gradle/wrapper/gradle-wrapper.jar
+**/GeneratedPluginRegistrant.java
+*.apk
+*.aab
+
+# Kunci penandatanganan, jangan pernah di-commit
+/android/key.properties
+*.jks
+*.keystore
+
+# IDE dan OS
+.idea/
+.vscode/
+*.iml
+*.log
+.DS_Store
+Thumbs.db
