@@ -22,8 +22,7 @@ enum ScannerIssue {
 
 /// Mengurus permission, scan, auto-refresh, dan analisis channel.
 class WifiScannerService extends ChangeNotifier {
-  WifiScannerService({DeviceSettings settings = const DeviceSettings()})
-    : _settings = settings;
+  WifiScannerService({this._settings = const DeviceSettings()});
 
   static const autoInterval = Duration(seconds: 30);
   static const _resultTimeout = Duration(seconds: 12);
