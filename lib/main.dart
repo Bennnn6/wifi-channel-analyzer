@@ -8,6 +8,7 @@ import 'screens/info_screen.dart';
 import 'screens/network_list_screen.dart';
 import 'screens/tools_screen.dart';
 import 'services/connection_monitor.dart';
+import 'services/device_scanner.dart';
 import 'services/device_settings.dart';
 import 'services/network_check.dart';
 import 'services/room_log.dart';
@@ -57,6 +58,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   final _service = WifiScannerService();
   final _monitor = ConnectionMonitor();
   final _check = NetworkCheck();
+  final _scanner = DeviceScanner();
   final _rooms = RoomLog();
   _Tab _tab = _Tab.summary;
 
@@ -85,6 +87,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _monitor.dispose();
     _check.dispose();
+    _scanner.dispose();
     _rooms.dispose();
     _service.dispose();
     super.dispose();
@@ -161,7 +164,12 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             ),
             NetworkListScreen(service: _service),
             ChannelChartScreen(service: _service),
-            ToolsScreen(check: _check, log: _rooms, monitor: _monitor),
+            ToolsScreen(
+              check: _check,
+              scanner: _scanner,
+              log: _rooms,
+              monitor: _monitor,
+            ),
           ],
         ),
       ),

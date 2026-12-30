@@ -25,6 +25,7 @@ class AppColors {
     required this.own,
     required this.ownText,
     required this.good,
+    required this.fairlyGood,
     required this.caution,
     required this.warning,
     required this.critical,
@@ -47,6 +48,7 @@ class AppColors {
     own: Color(0xFF7A57D1),
     ownText: Color(0xFF6642C2),
     good: Color(0xFF17905A),
+    fairlyGood: Color(0xFF5A8F1E),
     caution: Color(0xFFB98200),
     warning: Color(0xFFD65A1A),
     critical: Color(0xFFCB3550),
@@ -69,6 +71,7 @@ class AppColors {
     own: Color(0xFF9A7BE0),
     ownText: Color(0xFFB9A2F0),
     good: Color(0xFF35B779),
+    fairlyGood: Color(0xFF9BC04A),
     caution: Color(0xFFD9A520),
     warning: Color(0xFFE8743B),
     critical: Color(0xFFE0566A),
@@ -90,13 +93,14 @@ class AppColors {
   final Color own;
   final Color ownText;
   final Color good;
+  final Color fairlyGood;
   final Color caution;
   final Color warning;
   final Color critical;
 
   Color signal(SignalLevel level) => switch (level) {
     SignalLevel.veryStrong => good,
-    SignalLevel.strong => caution,
+    SignalLevel.strong => fairlyGood,
     SignalLevel.fair => warning,
     SignalLevel.weak => critical,
   };

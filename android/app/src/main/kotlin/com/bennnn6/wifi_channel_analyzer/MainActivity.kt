@@ -28,20 +28,27 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "isWifiEnabled" -> result.success(wifiManager.isWifiEnabled)
                     "openLocationSettings" ->
-                        result.success(openSettings(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                        result.success(open(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)))
                     "openWifiSettings" ->
-                        result.success(openSettings(Settings.ACTION_WIFI_SETTINGS))
+                        result.success(open(Intent(Settings.ACTION_WIFI_SETTINGS)))
                     "connection" -> result.success(readConnection())
                     "gateway" -> result.success(readGateway())
+                    "localAddress" -> result.success(readLocalAddress())
+                    "openRouterPage" -> result.success(openRouterPage())
                     "saveCsv" -> saveCsv(call, result)
                     else -> result.notImplemented()
                 }
             }
     }
 
-    private fun openSettings(action: String): Boolean =
+    private fun openRouterPage(): Boolean {
+        val gateway = readGateway() ?: return false
+        return open(Intent(Intent.ACTION_VIEW, Uri.parse("http://$gateway")))
+    }
+
+    private fun open(intent: Intent): Boolean =
         try {
-            startActivity(Intent(action))
+            startActivity(intent)
             true
         } catch (_: ActivityNotFoundException) {
             false
@@ -64,11 +71,15 @@ class MainActivity : FlutterActivity() {
         )
     }
 
-    /** Android menyimpan IPv4 sebagai Int dengan oktet pertama di byte terendah. */
     @Suppress("DEPRECATION")
-    private fun readGateway(): String? {
-        val address = wifiManager.dhcpInfo?.gateway ?: 0
-        if (address == 0) return null
+    private fun readGateway(): String? = formatIpv4(wifiManager.dhcpInfo?.gateway)
+
+    @Suppress("DEPRECATION")
+    private fun readLocalAddress(): String? = formatIpv4(wifiManager.dhcpInfo?.ipAddress)
+
+    /** Android menyimpan IPv4 sebagai Int dengan oktet pertama di byte terendah. */
+    private fun formatIpv4(address: Int?): String? {
+        if (address == null || address == 0) return null
         return (0..3).joinToString(".") { octet -> (address shr (octet * 8) and 0xFF).toString() }
     }
 

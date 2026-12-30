@@ -135,9 +135,21 @@ class _ChannelChartScreenState extends State<ChannelChartScreen> {
     if (ap == null) {
       return _hint('Ketuk satu bidang untuk detailnya.');
     }
-    return Text(
-      '${ap.displaySsid}: channel ${ap.channel ?? '?'}, ${ap.widthLabel}, '
-      '${ap.rssi} dBm (${ap.signalLevel.label.toLowerCase()})',
+    final neighbors = [
+      for (final other in aps)
+        if (other.bssid != ap.bssid && other.channel == ap.channel)
+          other.displaySsid,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${ap.displaySsid}: channel ${ap.channel ?? '?'}, ${ap.widthLabel}, '
+          '${ap.rssi} dBm (${ap.signalLevel.label.toLowerCase()})',
+        ),
+        if (neighbors.isNotEmpty)
+          _hint('Juga di channel ini: ${neighbors.join(', ')}'),
+      ],
     );
   }
 

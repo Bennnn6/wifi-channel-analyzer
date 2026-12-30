@@ -1,7 +1,7 @@
 name: wifi_channel_analyzer
 description: Analisis channel dan kekuatan sinyal WiFi di Android, tanpa server.
 publish_to: "none"
-version: 1.3.0+5
+version: 1.4.0+6
 
 environment:
   sdk: ^3.12.0

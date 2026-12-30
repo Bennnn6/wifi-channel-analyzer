@@ -22,6 +22,11 @@ Widget _host(Widget child) => MaterialApp(
 
 void main() {
   testWidgets('keempat tab dan panduan bisa dibuka', (tester) async {
+    // Layar tinggi supaya semua kartu di tab Alat terlihat tanpa digulir.
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     await tester.pumpWidget(const WifiAnalyzerApp());
     await tester.pump();
     expect(find.text('Scan sekarang'), findsOneWidget);
@@ -37,6 +42,7 @@ void main() {
     await tester.tap(find.text('Alat'));
     await tester.pump();
     expect(find.text('Internet lambat?'), findsOneWidget);
+    expect(find.text('Siapa yang memakai WiFi ini?'), findsOneWidget);
     expect(find.text('Sinyal tiap ruangan'), findsOneWidget);
     expect(find.text('Scan sekarang'), findsNothing);
 

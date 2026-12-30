@@ -46,8 +46,8 @@ class InfoScreen extends StatelessWidget {
           ),
           _Step(
             3,
-            'Buka halaman setelan router, ganti channel 2.4 GHz ke nomor '
-            'itu, dan pakai lebar 20 MHz.',
+            'Di tab Alat, ketuk Buka halaman router. Ganti channel 2.4 GHz ke '
+            'nomor itu dan pakai lebar 20 MHz.',
           ),
           _Step(
             4,

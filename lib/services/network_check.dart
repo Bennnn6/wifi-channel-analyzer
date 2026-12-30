@@ -1,10 +1,10 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
 import '../models/ping_result.dart';
 import 'device_settings.dart';
+import 'pinger.dart';
 
 /// Bagian jaringan yang paling mungkin bermasalah.
 enum NetworkVerdict {
@@ -17,6 +17,12 @@ enum NetworkVerdict {
   internetSlow(
     'Internetnya yang lambat',
     'Sambungan ke router lancar, jadi penyebabnya kemungkinan di penyedia '
+        'internet.',
+  ),
+  slowUnclear(
+    'Koneksinya lambat',
+    'Router tidak menjawab ping, jadi letak masalahnya belum pasti. Mendekatlah '
+        'ke router lalu cek lagi. Bila tetap lambat, kemungkinan dari penyedia '
         'internet.',
   ),
   internetDown(
@@ -44,7 +50,9 @@ enum NetworkVerdict {
     // Sebagian router sengaja tidak menjawab ping. Selama internet jalan, itu
     // bukan masalah.
     if (router.isSluggish(_routerLimitMs)) return wifiSlow;
-    if (internet.isSluggish(_internetLimitMs)) return internetSlow;
+    if (internet.isSluggish(_internetLimitMs)) {
+      return router.isReachable ? internetSlow : slowUnclear;
+    }
     return good;
   }
 }
@@ -99,20 +107,8 @@ class NetworkCheck extends ChangeNotifier {
     }
   }
 
-  Future<PingResult> _ping(String host) async {
-    try {
-      final result = await Process.run('/system/bin/ping', [
-        '-c', '8', // jumlah ping
-        '-i', '0.3', // jeda antar-ping dalam detik
-        '-W', '2', // batas tunggu jawaban dalam detik
-        host,
-      ]);
-      return PingResult.parse('${result.stdout}');
-    } on ProcessException catch (error) {
-      debugPrint('Ping $host tidak bisa dijalankan: $error');
-      return PingResult.unreachable;
-    }
-  }
+  Future<PingResult> _ping(String host) =>
+      const Pinger().ping(host, count: 8, timeoutSeconds: 2);
 
   @override
   void dispose() {

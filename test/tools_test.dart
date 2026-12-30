@@ -61,6 +61,8 @@ rtt min/avg/max/mdev = 40.0/80.4/120.0/9.1 ms
     expect(evaluate(fast, fast), NetworkVerdict.good);
     expect(evaluate(slow, slow), NetworkVerdict.wifiSlow);
     expect(evaluate(fast, slow), NetworkVerdict.internetSlow);
+    // Tanpa jawaban router, aplikasi tidak boleh menuduh penyedia internet.
+    expect(evaluate(none, slow), NetworkVerdict.slowUnclear);
     expect(evaluate(fast, none), NetworkVerdict.internetDown);
     expect(evaluate(none, none), NetworkVerdict.disconnected);
     // Router yang tidak menjawab ping bukan masalah selama internet jalan.

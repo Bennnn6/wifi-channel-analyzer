@@ -32,6 +32,15 @@ class NetworkCheckCard extends StatelessWidget {
               const SizedBox(height: 14),
               _Hop(label: 'HP ke router', result: check.router!),
               _Hop(label: 'HP ke internet', result: check.internet!),
+              if (!check.router!.isReachable && check.internet!.isReachable)
+                Text(
+                  'Router ini tidak menjawab ping. Itu wajar pada sebagian '
+                  'router dan hotspot laptop.',
+                  style: TextStyle(
+                    color: context.colors.textMuted,
+                    fontSize: 13,
+                  ),
+                ),
               const SizedBox(height: 14),
             ],
             FilledButton(

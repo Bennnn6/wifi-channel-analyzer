@@ -1,6 +1,6 @@
 # WiFi Channel & Signal Analyzer
 
-Aplikasi Android (Flutter) untuk memindai WiFi sekitar, melihat kepadatan channel, dan memilih channel router yang paling lengang. Semua proses berjalan di HP, tanpa server. Internet hanya dipakai saat kamu menekan **Cek koneksi**, yaitu untuk ping ke 8.8.8.8.
+Aplikasi Android (Flutter) untuk memindai WiFi sekitar, melihat kepadatan channel, dan memilih channel router yang paling lengang. Semua proses berjalan di HP, tanpa server. Izin internet hanya dipakai di tab Alat: ping ke 8.8.8.8 dan mencari perangkat di jaringan lokal.
 
 ## Fitur
 
@@ -12,6 +12,7 @@ Aplikasi Android (Flutter) untuk memindai WiFi sekitar, melihat kepadatan channe
 - Sinyal langsung untuk WiFi yang sedang dipakai, diperbarui tiap 2 detik, plus saran pindah channel.
 - Router sendiri otomatis dikecualikan dari hitungan interferensi. Pilihan manual tersimpan.
 - Cek koneksi: ping ke router dan internet untuk mencari letak masalahnya.
+- Pencari perangkat di WiFi yang sama, dan pintasan ke halaman router.
 - Catatan sinyal tiap ruangan untuk menemukan titik lemah.
 - Mode terang dan gelap mengikuti setelan HP.
 - Riwayat sinyal per AP, urutan daftar, dan ekspor hasil scan ke CSV.
@@ -58,6 +59,7 @@ lib/
   models/wifi_ap.dart                data AP, konversi frekuensi ke channel
   models/wifi_connection.dart        koneksi yang sedang dipakai HP
   models/ping_result.dart            hasil ping ke router atau internet
+  models/network_device.dart         perangkat yang ditemukan di jaringan
   models/room_reading.dart           catatan sinyal satu ruangan
   services/wifi_scanner_service.dart izin, scan, auto-refresh
   services/channel_analyzer.dart     skor interferensi dan rekomendasi
@@ -69,6 +71,8 @@ lib/
   services/ap_query.dart             filter dan urutan daftar AP
   services/scan_csv.dart             format ekspor CSV
   services/network_check.dart        cek koneksi dan letak masalahnya
+  services/pinger.dart               menjalankan ping bawaan Android
+  services/device_scanner.dart       mencari perangkat di WiFi yang sama
   services/room_log.dart             simpan dan urutkan catatan ruangan
   services/device_settings.dart      jembatan ke kode Android (Kotlin)
   screens/                           Ringkasan, Jaringan, Grafik, Alat, Panduan
@@ -84,6 +88,6 @@ test/                                tes logika dan tampilan
 | --- | --- |
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Diwajibkan Android untuk memindai WiFi |
 | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | Membaca hasil scan dan memicu scan |
-| `INTERNET` | Ping untuk fitur Cek koneksi |
+| `INTERNET` | Cek koneksi dan mencari perangkat di jaringan lokal |
 
 `NEARBY_WIFI_DEVICES` tidak dipakai karena tidak menggantikan izin lokasi untuk `startScan()` dan `getScanResults()`.

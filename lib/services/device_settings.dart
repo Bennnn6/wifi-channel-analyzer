@@ -25,6 +25,13 @@ class DeviceSettings {
   /// Alamat router di jaringan WiFi saat ini, atau `null` bila tidak ada.
   Future<String?> gateway() => _channel.invokeMethod<String>('gateway');
 
+  /// Alamat HP ini di jaringan WiFi, atau `null` bila tidak tersambung.
+  Future<String?> localAddress() =>
+      _channel.invokeMethod<String>('localAddress');
+
+  /// Membuka halaman setelan router di browser.
+  Future<bool> openRouterPage() => _callBool('openRouterPage');
+
   /// Membuka dialog simpan file. Bernilai `false` bila pengguna membatalkan.
   Future<bool> saveCsv(String name, String content) =>
       _callBool('saveCsv', {'name': name, 'content': content});

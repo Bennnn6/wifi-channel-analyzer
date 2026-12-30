@@ -138,6 +138,7 @@ class SpectrumChart extends StatelessWidget {
                 style: DefaultTextStyle.of(
                   context,
                 ).style.copyWith(fontSize: 12, height: 1.1),
+                backdrop: context.colors.panel.withValues(alpha: 0.75),
               ),
             ),
           ),
@@ -197,61 +198,107 @@ class SpectrumChart extends StatelessWidget {
   }
 }
 
+/// Menulis nama jaringan di atas bidangnya.
+///
+/// Bila dua nama bertabrakan, hanya yang sinyalnya lebih kuat yang ditulis,
+/// ditambah "+1" sebagai tanda ada jaringan lain di tempat yang sama.
 class _NamePainter extends CustomPainter {
   const _NamePainter({
     required this.axis,
     required this.accessPoints,
     required this.style,
+    required this.backdrop,
   });
 
-  static const _maxNameWidth = 88.0;
+  static const _maxNameWidth = 96.0;
 
   final SpectrumAxis axis;
   final List<WifiAp> accessPoints;
   final TextStyle style;
 
+  /// Warna di belakang tulisan supaya tetap terbaca di atas garis grafik.
+  final Color backdrop;
+
   @override
   void paint(Canvas canvas, Size size) {
-    const left = SpectrumChart._leftTitleWidth;
-    final plotWidth = size.width - left;
-    final plotHeight = size.height - SpectrumChart._bottomTitleHeight;
-    final placed = <Rect>[];
-
+    final labels = <_NameLabel>[];
     for (final ap in accessPoints) {
-      final span = ap.occupiedSpans.first;
-      final center =
-          (axis.position(span.startMhz) + axis.position(span.endMhz)) / 2;
-      final depth =
-          (SpectrumChart._ceilingDbm - ap.rssi) /
-          (SpectrumChart._ceilingDbm - SpectrumChart._floorDbm);
-
-      final name = TextPainter(
-        text: TextSpan(text: ap.displaySsid, style: style),
-        textDirection: TextDirection.ltr,
-        maxLines: 1,
-        ellipsis: '…',
-      )..layout(maxWidth: _maxNameWidth);
-
-      final maxX = math.max(left, size.width - name.width);
-      final offset = Offset(
-        (left + center / axis.length * plotWidth - name.width / 2).clamp(
-          left,
-          maxX,
-        ),
-        math.max(0, depth.clamp(0.0, 1.0) * plotHeight - name.height - 3),
-      );
-      final area = offset & name.size;
-      if (!placed.any((other) => other.overlaps(area.inflate(3)))) {
-        name.paint(canvas, offset);
-        placed.add(area);
+      final anchor = _anchorOf(ap, size);
+      final area = _place(ap.displaySsid, anchor, size);
+      final blocking = labels
+          .where((label) => label.area.overlaps(area.inflate(3)))
+          .firstOrNull;
+      if (blocking == null) {
+        labels.add(_NameLabel(ap.displaySsid, anchor, area));
+      } else {
+        blocking.hiddenCount++;
       }
-      name.dispose();
+    }
+
+    for (final label in labels) {
+      final text = label.hiddenCount == 0
+          ? label.name
+          : '${label.name} +${label.hiddenCount}';
+      final area = _place(text, label.anchor, size);
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(area.inflate(2), const Radius.circular(4)),
+        Paint()..color = backdrop,
+      );
+      final painter = _layout(text);
+      painter.paint(canvas, area.topLeft);
+      painter.dispose();
     }
   }
+
+  /// Titik tengah sisi atas bidang sebuah jaringan.
+  Offset _anchorOf(WifiAp ap, Size size) {
+    const left = SpectrumChart._leftTitleWidth;
+    final plotHeight = size.height - SpectrumChart._bottomTitleHeight;
+    final span = ap.occupiedSpans.first;
+    final center =
+        (axis.position(span.startMhz) + axis.position(span.endMhz)) / 2;
+    final depth =
+        (SpectrumChart._ceilingDbm - ap.rssi) /
+        (SpectrumChart._ceilingDbm - SpectrumChart._floorDbm);
+    return Offset(
+      left + center / axis.length * (size.width - left),
+      depth.clamp(0.0, 1.0) * plotHeight,
+    );
+  }
+
+  Rect _place(String text, Offset anchor, Size size) {
+    const left = SpectrumChart._leftTitleWidth;
+    final painter = _layout(text);
+    final textSize = painter.size;
+    painter.dispose();
+    final maxX = math.max(left, size.width - textSize.width);
+    return Offset(
+          (anchor.dx - textSize.width / 2).clamp(left, maxX),
+          math.max(0, anchor.dy - textSize.height - 4),
+        ) &
+        textSize;
+  }
+
+  TextPainter _layout(String text) => TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    maxLines: 1,
+    ellipsis: '…',
+  )..layout(maxWidth: _maxNameWidth);
 
   @override
   bool shouldRepaint(_NamePainter oldDelegate) =>
       oldDelegate.accessPoints != accessPoints ||
       oldDelegate.axis != axis ||
-      oldDelegate.style != style;
+      oldDelegate.style != style ||
+      oldDelegate.backdrop != backdrop;
+}
+
+class _NameLabel {
+  _NameLabel(this.name, this.anchor, this.area);
+
+  final String name;
+  final Offset anchor;
+  final Rect area;
+  int hiddenCount = 0;
 }
