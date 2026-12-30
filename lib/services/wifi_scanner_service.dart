@@ -5,9 +5,13 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:wifi_scan/wifi_scan.dart';
 
 import '../models/wifi_ap.dart';
+import '../models/wifi_connection.dart';
+import 'channel_advice.dart';
 import 'channel_analyzer.dart';
 import 'device_settings.dart';
+import 'own_router_store.dart';
 import 'scan_throttle.dart';
+import 'signal_history.dart';
 
 /// Penghalang scan yang perlu ditindaklanjuti pengguna.
 enum ScannerIssue {
@@ -22,15 +26,23 @@ enum ScannerIssue {
 
 /// Mengurus permission, scan, auto-refresh, dan analisis channel.
 class WifiScannerService extends ChangeNotifier {
-  WifiScannerService({this._settings = const DeviceSettings()});
+  WifiScannerService({
+    this._settings = const DeviceSettings(),
+    this._ownRouterStore = const OwnRouterStore(),
+  });
 
   static const autoInterval = Duration(seconds: 30);
   static const _resultTimeout = Duration(seconds: 12);
   static const _analyzer = ChannelAnalyzer();
 
   final DeviceSettings _settings;
+  final OwnRouterStore _ownRouterStore;
   final ScanThrottle _throttle = ScanThrottle();
-  final Set<String> _ownBssids = {};
+  final SignalHistory _history = SignalHistory();
+
+  /// Pilihan manual pengguna, mengalahkan deteksi otomatis.
+  Map<String, bool>? _ownChoices;
+  WifiConnection? _connection;
 
   StreamSubscription<List<WiFiAccessPoint>>? _subscription;
   Completer<void>? _pendingScan;
@@ -71,13 +83,35 @@ class WifiScannerService extends ChangeNotifier {
   BandAnalysis analysisFor(WifiBand band) =>
       band == WifiBand.ghz24 ? _analysis24 : _analysis5;
 
-  bool isOwn(WifiAp ap) => _ownBssids.contains(ap.bssid);
+  /// RSSI [ap] dari scan ke scan, dari yang terlama ke terbaru.
+  List<int> historyOf(WifiAp ap) => _history.samplesOf(ap);
+
+  /// Router yang sedang dipakai HP otomatis dianggap router sendiri, kecuali
+  /// pengguna memilih lain.
+  bool isOwn(WifiAp ap) =>
+      _ownChoices?[ap.bssid] ?? _connection?.isSameRouter(ap) ?? false;
 
   /// Menandai AP sebagai router sendiri agar tidak dihitung interferensi.
-  void setOwn(WifiAp ap, {required bool own}) {
-    own ? _ownBssids.add(ap.bssid) : _ownBssids.remove(ap.bssid);
+  Future<void> setOwn(WifiAp ap, {required bool own}) async {
+    final choices = _ownChoices ??= {};
+    choices[ap.bssid] = own;
     _recalculate();
     _notify();
+    await _ownRouterStore.save(choices);
+  }
+
+  /// Saran channel untuk router yang sedang dipakai.
+  ChannelAdvice? adviceFor(WifiConnection connection) {
+    final ap = _accessPoints.where(connection.isConnectedTo).firstOrNull;
+    final channel = ap?.channel;
+    if (ap == null || channel == null || !isOwn(ap)) return null;
+    return switch (ap.band) {
+      WifiBand.ghz24 || WifiBand.ghz5 => ChannelAdvice.evaluate(
+        channel,
+        analysisFor(ap.band),
+      ),
+      _ => null,
+    };
   }
 
   void setAutoRefresh(bool enabled) {
@@ -102,6 +136,8 @@ class WifiScannerService extends ChangeNotifier {
     try {
       _issue = await _checkReadiness(askPermission: askPermission);
       if (_issue == null) {
+        _ownChoices ??= await _ownRouterStore.load();
+        _connection = await _settings.connection();
         await _listenForResults();
         await _startScan();
       }
@@ -233,8 +269,11 @@ class WifiScannerService extends ChangeNotifier {
     _accessPoints = List.unmodifiable(
       byBssid.values.toList()..sort((a, b) => b.rssi.compareTo(a.rssi)),
     );
+    if (isFresh) {
+      _lastUpdated = DateTime.now();
+      _history.record(_accessPoints);
+    }
     _recalculate();
-    if (isFresh) _lastUpdated = DateTime.now();
 
     final pending = _pendingScan;
     if (pending != null && !pending.isCompleted) pending.complete();
@@ -242,7 +281,10 @@ class WifiScannerService extends ChangeNotifier {
   }
 
   void _recalculate() {
-    final others = _accessPoints.where((ap) => !isOwn(ap)).toList();
+    final others = [
+      for (final ap in _accessPoints)
+        if (!isOwn(ap)) ap.withRssi(_history.averageOf(ap)),
+    ];
     _analysis24 = _analyzer.analyze(WifiBand.ghz24, others);
     _analysis5 = _analyzer.analyze(WifiBand.ghz5, others);
   }

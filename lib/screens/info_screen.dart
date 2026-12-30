@@ -34,8 +34,9 @@ class InfoScreen extends StatelessWidget {
             'lebih banyak, tetapi jangkauannya lebih pendek.',
           ),
           _Tip(
-            'Tandai router sendiri lewat detail AP supaya sinyalnya tidak '
-            'dihitung sebagai interferensi.',
+            'Router yang sedang dipakai otomatis tidak dihitung sebagai '
+            'interferensi. Untuk router sendiri yang lain, ketuk kartunya '
+            'lalu aktifkan "Ini router saya".',
           ),
           _Tip(
             'Scan di tempat WiFi paling sering dipakai, lalu ulangi pada jam '
@@ -49,12 +50,25 @@ class InfoScreen extends StatelessWidget {
       ),
       const SizedBox(height: 8),
       const _Section(
+        title: 'Mencari titik sinyal lemah',
+        children: [
+          Text(
+            'Buka Dashboard lalu berjalan pelan keliling ruangan. Grafik di '
+            'kartu "Tersambung ke" mengikuti sinyal tiap 2 detik dan tidak '
+            'kena batas scan. Bila garisnya turun di bawah -67 dBm, titik itu '
+            'kurang nyaman untuk video call.',
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      const _Section(
         title: 'Cara menghitung rekomendasi',
         children: [
           Text(
             'Setiap AP menambah skor pada channel yang disentuh spektrumnya. '
             'AP yang kuat dan overlap penuh menambah skor paling besar. '
-            'Channel dengan skor terkecil direkomendasikan.',
+            'Channel dengan skor terkecil direkomendasikan. RSSI yang dipakai '
+            'adalah rata-rata empat scan terakhir.',
           ),
           SizedBox(height: 8),
           Text(

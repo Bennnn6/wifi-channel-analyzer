@@ -1,17 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/wifi_ap.dart';
+import '../services/ap_query.dart';
+import '../services/connection_monitor.dart';
 import '../services/wifi_scanner_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/ap_card.dart';
+import '../widgets/connection_card.dart';
 import '../widgets/dashboard_summary.dart';
 import '../widgets/scan_status.dart';
 
-/// Tab 1: ringkasan, filter, dan daftar access point.
+/// Tab 1: koneksi saat ini, ringkasan, dan daftar access point.
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({required this.service, super.key});
+  const DashboardScreen({
+    required this.service,
+    required this.monitor,
+    super.key,
+  });
 
   final WifiScannerService service;
+  final ConnectionMonitor monitor;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -22,6 +30,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   /// `null` berarti semua pita, termasuk 6 GHz.
   WifiBand? _band;
+  ApSort _sort = ApSort.signal;
 
   @override
   void dispose() {
@@ -29,22 +38,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.dispose();
   }
 
-  List<WifiAp> _filter(List<WifiAp> aps) {
-    final query = _searchController.text.trim().toLowerCase();
-    return [
-      for (final ap in aps)
-        if ((_band == null || ap.band == _band) &&
-            ap.displaySsid.toLowerCase().contains(query))
-          ap,
-    ];
-  }
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: widget.service,
     builder: (context, _) {
       final service = widget.service;
-      final aps = _filter(service.accessPoints);
+      final aps = queryAccessPoints(
+        service.accessPoints,
+        band: _band,
+        search: _searchController.text,
+        sort: _sort,
+      );
 
       return RefreshIndicator(
         onRefresh: () => service.scan(askPermission: true),
@@ -58,12 +62,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   ScanStatus(service: service),
                   const SizedBox(height: 12),
+                  _buildConnection(),
                   DashboardSummary(service: service),
                   const SizedBox(height: 16),
                   _buildBandFilter(),
                   const SizedBox(height: 12),
                   _buildSearchField(),
-                  const SizedBox(height: 12),
+                  _buildListHeader(aps.length),
                 ],
               ),
             ),
@@ -97,6 +102,57 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ),
       );
     },
+  );
+
+  /// Hanya bagian ini yang digambar ulang tiap kali sinyal langsung berubah.
+  Widget _buildConnection() => ListenableBuilder(
+    listenable: widget.monitor,
+    builder: (context, _) {
+      final connection = widget.monitor.connection;
+      if (connection == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: ConnectionCard(
+          connection: connection,
+          samples: widget.monitor.samples,
+          advice: widget.service.adviceFor(connection),
+        ),
+      );
+    },
+  );
+
+  Widget _buildListHeader(int count) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          '$count AP',
+          style: const TextStyle(color: AppColors.textMuted),
+        ),
+      ),
+      PopupMenuButton<ApSort>(
+        tooltip: 'Urutkan daftar',
+        initialValue: _sort,
+        onSelected: (sort) => setState(() => _sort = sort),
+        itemBuilder: (_) => [
+          for (final sort in ApSort.values)
+            PopupMenuItem(value: sort, child: Text(sort.label)),
+        ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.sort, size: 18, color: AppColors.trace),
+              const SizedBox(width: 6),
+              Text(
+                'Urut: ${_sort.label}',
+                style: const TextStyle(color: AppColors.trace),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
   );
 
   Widget _buildBandFilter() => SegmentedButton<WifiBand?>(

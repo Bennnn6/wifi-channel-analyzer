@@ -94,6 +94,31 @@ class ChannelAnalyzer {
     for (var ch = 149; ch <= 165; ch += 4) ch,
   ];
 
+  /// Channel yang perlu digambar di grafik.
+  ///
+  /// Kelompok DFS 5 GHz tanpa AP dilewati supaya grafiknya muat di layar.
+  static List<int> chartChannels(
+    BandAnalysis analysis,
+    Iterable<WifiAp> accessPoints,
+  ) {
+    final channels = [for (final stat in analysis.channels) stat.channel];
+    if (analysis.band == WifiBand.ghz24) return channels;
+
+    bool isUsed(FrequencySpan range) => accessPoints.any(
+      (ap) => ap.occupiedSpans.any((span) => span.overlapMhz(range) > 0),
+    );
+    final showLowDfs = isUsed(const FrequencySpan(5250, 5330));
+    final showHighDfs = isUsed(const FrequencySpan(5490, 5730));
+
+    return [
+      for (final channel in channels)
+        if (channel < 52 ||
+            channel > 144 ||
+            (channel <= 64 ? showLowDfs : showHighDfs))
+          channel,
+    ];
+  }
+
   BandAnalysis analyze(WifiBand band, Iterable<WifiAp> accessPoints) {
     assert(band == WifiBand.ghz24 || band == WifiBand.ghz5);
     final aps = accessPoints.where((ap) => ap.band == band).toList();

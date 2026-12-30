@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/wifi_ap.dart';
 import '../services/wifi_scanner_service.dart';
 import '../theme/app_theme.dart';
+import 'ap_detail_sheet.dart';
 import 'panel.dart';
 import 'signal_indicator.dart';
 
@@ -31,7 +32,7 @@ class ApCard extends StatelessWidget {
           backgroundColor: AppColors.panel,
           showDragHandle: true,
           isScrollControlled: true,
-          builder: (_) => _ApDetailSheet(ap: ap, service: service),
+          builder: (_) => ApDetailSheet(ap: ap, service: service),
         ),
       ),
       child: Column(
@@ -106,73 +107,4 @@ class _Tag extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _ApDetailSheet extends StatelessWidget {
-  const _ApDetailSheet({required this.ap, required this.service});
-
-  final WifiAp ap;
-  final WifiScannerService service;
-
-  @override
-  Widget build(BuildContext context) {
-    final rows = {
-      'BSSID': ap.bssid,
-      'Sinyal': '${ap.rssi} dBm (${ap.signalLevel.label})',
-      'Pita': ap.band.label,
-      'Channel primer': '${ap.channel ?? 'tidak dikenal'}',
-      'Frekuensi': '${ap.frequencyMhz} MHz',
-      'Lebar channel': ap.widthLabel,
-      'Frekuensi tengah': '${ap.occupiedCenterMhz.round()} MHz',
-      'Keamanan': ap.securityLabel,
-      'Standar': ap.standard ?? 'tidak dilaporkan',
-    };
-
-    return SafeArea(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              ap.displaySsid,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 12),
-            for (final MapEntry(:key, :value) in rows.entries)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(
-                      width: 140,
-                      child: Text(
-                        key,
-                        style: const TextStyle(color: AppColors.textMuted),
-                      ),
-                    ),
-                    Expanded(child: Text(value)),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 8),
-            ListenableBuilder(
-              listenable: service,
-              builder: (context, _) => SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Ini router saya'),
-                subtitle: const Text(
-                  'Tidak dihitung sebagai interferensi saat memilih channel.',
-                ),
-                value: service.isOwn(ap),
-                onChanged: (own) => service.setOwn(ap, own: own),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

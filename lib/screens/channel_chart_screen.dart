@@ -1,14 +1,14 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../models/wifi_ap.dart';
+import '../services/channel_analyzer.dart';
 import '../services/wifi_scanner_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/channel_bar_chart.dart';
 import '../widgets/channel_ranking.dart';
 import '../widgets/panel.dart';
 import '../widgets/scan_status.dart';
+import '../widgets/spectrum_axis.dart';
 import '../widgets/spectrum_chart.dart';
 
 /// Tab 2: spektrum, jumlah AP per channel, dan peringkat channel.
@@ -39,6 +39,8 @@ class _ChannelChartScreenState extends State<ChannelChartScreen> {
           .where((ap) => ap.bssid == _selectedBssid)
           .firstOrNull;
       final is24 = _band == WifiBand.ghz24;
+      final channels = ChannelAnalyzer.chartChannels(analysis, aps);
+      final axis = SpectrumAxis(_band, channels);
 
       return ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
@@ -64,11 +66,10 @@ class _ChannelChartScreenState extends State<ChannelChartScreen> {
                 'Makin terang areanya, makin banyak AP yang bertumpuk. '
                 'Sumbu tegak dalam dBm.',
             isEmpty: aps.isEmpty,
-            minChartWidth: is24 ? 0 : 1100,
+            minChartWidth: is24 ? 0 : 36 + axis.length * 7.0,
             chart: SpectrumChart(
-              band: _band,
+              axis: axis,
               accessPoints: aps,
-              channelLabels: {for (final stat in analysis.channels) stat.channel},
               selectedBssid: _selectedBssid,
               onSelected: (ap) => setState(() => _selectedBssid = ap?.bssid),
             ),
@@ -80,11 +81,11 @@ class _ChannelChartScreenState extends State<ChannelChartScreen> {
             subtitle: is24
                 ? 'Channel 1, 6, dan 11 tidak saling overlap. Tahan batang '
                       'untuk detail.'
-                : 'Channel 52 sampai 144 termasuk DFS dan tidak '
-                      'direkomendasikan otomatis. Tahan batang untuk detail.',
+                : 'Channel DFS (52 sampai 144) hanya tampil bila ada AP-nya. '
+                      'Tahan batang untuk detail.',
             isEmpty: aps.isEmpty,
-            minChartWidth: is24 ? 0 : analysis.channels.length * 34.0,
-            chart: ChannelBarChart(analysis: analysis),
+            minChartWidth: is24 ? 0 : 28 + channels.length * 28.0,
+            chart: ChannelBarChart(analysis: analysis, channels: channels),
             footer: Wrap(
               spacing: 16,
               runSpacing: 4,
@@ -161,20 +162,51 @@ class _ChartPanel extends StatelessWidget {
                     style: TextStyle(color: AppColors.textMuted),
                   ),
                 )
-              : LayoutBuilder(
-                  builder: (context, constraints) => SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SizedBox(
-                      width: math.max(constraints.maxWidth, minChartWidth),
-                      child: chart,
-                    ),
-                  ),
-                ),
+              : _WideChart(minWidth: minChartWidth, child: chart),
         ),
         const SizedBox(height: 12),
         footer,
       ],
     ),
+  );
+}
+
+/// Memberi scrollbar yang selalu terlihat bila grafik lebih lebar dari layar.
+class _WideChart extends StatefulWidget {
+  const _WideChart({required this.minWidth, required this.child});
+
+  final double minWidth;
+  final Widget child;
+
+  @override
+  State<_WideChart> createState() => _WideChartState();
+}
+
+class _WideChartState extends State<_WideChart> {
+  final _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (widget.minWidth <= constraints.maxWidth) return widget.child;
+      return Scrollbar(
+        controller: _controller,
+        thumbVisibility: true,
+        child: SingleChildScrollView(
+          controller: _controller,
+          scrollDirection: Axis.horizontal,
+          // Ruang agar label teratas dan scrollbar tidak terpotong.
+          padding: const EdgeInsets.only(top: 8, bottom: 12),
+          child: SizedBox(width: widget.minWidth, child: widget.child),
+        ),
+      );
+    },
   );
 }
 

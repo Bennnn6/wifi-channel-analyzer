@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:wifi_channel_analyzer/models/wifi_ap.dart';
 import 'package:wifi_channel_analyzer/services/channel_analyzer.dart';
 import 'package:wifi_channel_analyzer/services/scan_throttle.dart';
+import 'package:wifi_channel_analyzer/widgets/spectrum_axis.dart';
 
 WifiAp _ap(int frequencyMhz, int rssi, {int widthMhz = 20}) => WifiAp(
   ssid: 'AP',
@@ -62,6 +63,42 @@ void main() {
     test('skor seri diputuskan oleh blok 80 MHz yang lebih lengang', () {
       final result = analyzer.analyze(WifiBand.ghz5, [_ap(5180, -50)]);
       expect(result.recommended.channel, 149);
+    });
+  });
+
+  group('grafik 5 GHz', () {
+    List<int> channelsFor(List<WifiAp> aps) => ChannelAnalyzer.chartChannels(
+      analyzer.analyze(WifiBand.ghz5, aps),
+      aps,
+    );
+
+    test('channel DFS tanpa AP disembunyikan', () {
+      expect(channelsFor([_ap(5745, -83), _ap(5805, -50)]), [
+        36,
+        40,
+        44,
+        48,
+        149,
+        153,
+        157,
+        161,
+        165,
+      ]);
+    });
+
+    test('kelompok DFS yang dipakai AP tetap tampil', () {
+      final channels = channelsFor([_ap(5180, -60, widthMhz: 160)]);
+      expect(channels, containsAll([52, 56, 60, 64]));
+      expect(channels, isNot(contains(100)));
+    });
+
+    test('sumbu melompat dari channel 48 ke 149', () {
+      final axis = SpectrumAxis(WifiBand.ghz5, channelsFor([_ap(5745, -83)]));
+      expect(axis.breaks, [16]);
+      expect(axis.length, 36);
+      expect(axis.position(5180), 2);
+      expect(axis.position(5745), 18);
+      expect(axis.labels[18], 149);
     });
   });
 

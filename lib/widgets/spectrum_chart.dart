@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/wifi_ap.dart';
 import '../theme/app_theme.dart';
+import 'spectrum_axis.dart';
 
 /// Spektrum per AP: lebar bidang mengikuti lebar channel, tinggi mengikuti RSSI.
 ///
@@ -10,9 +11,8 @@ import '../theme/app_theme.dart';
 /// otomatis tampak lebih terang. Itulah penanda overlap-nya.
 class SpectrumChart extends StatelessWidget {
   const SpectrumChart({
-    required this.band,
+    required this.axis,
     required this.accessPoints,
-    required this.channelLabels,
     required this.selectedBssid,
     required this.onSelected,
     super.key,
@@ -24,19 +24,10 @@ class SpectrumChart extends StatelessWidget {
   /// Kemiringan sisi bidang, dalam satuan nomor channel (5 MHz).
   static const _edge = 0.4;
 
-  final WifiBand band;
+  final SpectrumAxis axis;
   final List<WifiAp> accessPoints;
-  final Set<int> channelLabels;
   final String? selectedBssid;
   final ValueChanged<WifiAp?> onSelected;
-
-  int get _baseMhz => band == WifiBand.ghz24 ? 2407 : 5000;
-
-  double get _minX => band == WifiBand.ghz24 ? -2 : 32;
-
-  double get _maxX => band == WifiBand.ghz24 ? 16 : 180;
-
-  double _toAxis(double mhz) => (mhz - _baseMhz) / 5;
 
   @override
   Widget build(BuildContext context) {
@@ -52,8 +43,8 @@ class SpectrumChart extends StatelessWidget {
 
     return LineChart(
       LineChartData(
-        minX: _minX,
-        maxX: _maxX,
+        minX: 0,
+        maxX: axis.length.toDouble(),
         minY: _floorDbm,
         maxY: _ceilingDbm,
         clipData: const FlClipData.all(),
@@ -63,6 +54,18 @@ class SpectrumChart extends StatelessWidget {
           horizontalInterval: 20,
           getDrawingHorizontalLine: (_) =>
               const FlLine(color: AppColors.grid, strokeWidth: 1),
+        ),
+        // Garis putus-putus menandai channel yang dilompati.
+        extraLinesData: ExtraLinesData(
+          verticalLines: [
+            for (final x in axis.breaks)
+              VerticalLine(
+                x: x.toDouble(),
+                color: AppColors.traceMuted,
+                strokeWidth: 1,
+                dashArray: [4, 4],
+              ),
+          ],
         ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(),
@@ -84,10 +87,8 @@ class SpectrumChart extends StatelessWidget {
               reservedSize: 28,
               interval: 1,
               getTitlesWidget: (value, meta) {
-                final channel = value.round();
-                if (!channelLabels.contains(channel)) {
-                  return const SizedBox.shrink();
-                }
+                final channel = axis.labels[value.round()];
+                if (channel == null) return const SizedBox.shrink();
                 return SideTitleWidget(
                   meta: meta,
                   child: Text('$channel', style: labelStyle),
@@ -118,8 +119,8 @@ class SpectrumChart extends StatelessWidget {
     required bool isSelected,
   }) {
     final color = isSelected ? AppColors.highlight : AppColors.trace;
-    final start = _toAxis(span.startMhz);
-    final end = _toAxis(span.endMhz);
+    final start = axis.position(span.startMhz);
+    final end = axis.position(span.endMhz);
     final top = ap.rssi.toDouble().clamp(_floorDbm, _ceilingDbm);
 
     return LineChartBarData(
@@ -145,8 +146,8 @@ class SpectrumChart extends StatelessWidget {
     for (final ap in accessPoints) {
       final covers = ap.occupiedSpans.any(
         (span) =>
-            _toAxis(span.startMhz) <= point.dx &&
-            point.dx <= _toAxis(span.endMhz),
+            axis.position(span.startMhz) <= point.dx &&
+            point.dx <= axis.position(span.endMhz),
       );
       if (!covers) continue;
       if (nearest == null ||

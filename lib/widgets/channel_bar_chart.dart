@@ -8,9 +8,16 @@ import '../theme/app_theme.dart';
 
 /// Jumlah AP per channel primer. Tahan sebuah batang untuk melihat detail.
 class ChannelBarChart extends StatelessWidget {
-  const ChannelBarChart({required this.analysis, super.key});
+  const ChannelBarChart({
+    required this.analysis,
+    required this.channels,
+    super.key,
+  });
 
   final BandAnalysis analysis;
+
+  /// Nomor channel yang digambar, urut dari kiri.
+  final List<int> channels;
 
   @override
   Widget build(BuildContext context) {
@@ -86,7 +93,7 @@ class ChannelBarChart extends StatelessWidget {
           ),
         ),
         barGroups: [
-          for (final stat in analysis.channels)
+          for (final stat in channels.map(analysis.statFor))
             BarChartGroupData(
               x: stat.channel,
               barRods: [

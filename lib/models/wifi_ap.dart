@@ -126,6 +126,18 @@ class WifiAp {
     );
   }
 
+  WifiAp withRssi(int rssi) => WifiAp(
+    ssid: ssid,
+    bssid: bssid,
+    rssi: rssi,
+    frequencyMhz: frequencyMhz,
+    channelWidthMhz: channelWidthMhz,
+    centerFrequencyMhz: centerFrequencyMhz,
+    secondSegmentCenterMhz: secondSegmentCenterMhz,
+    capabilities: capabilities,
+    standard: standard,
+  );
+
   static const hiddenLabel = '<Hidden>';
 
   final String ssid;

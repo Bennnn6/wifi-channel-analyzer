@@ -7,7 +7,10 @@ Aplikasi Android (Flutter) untuk memindai WiFi sekitar, melihat kepadatan channe
 - Daftar AP: SSID, BSSID, RSSI, frekuensi, channel, lebar channel, dan keamanan.
 - Filter pita (Semua, 2.4 GHz, 5 GHz) dan pencarian SSID.
 - Grafik spektrum per AP dan jumlah AP per channel.
-- Rekomendasi channel berdasarkan jumlah AP, RSSI, dan besar overlap.
+- Rekomendasi channel berdasarkan jumlah AP, rata-rata RSSI empat scan terakhir, dan besar overlap.
+- Sinyal langsung untuk WiFi yang sedang dipakai, diperbarui tiap 2 detik, plus saran pindah channel.
+- Router sendiri otomatis dikecualikan dari hitungan interferensi. Pilihan manual tersimpan.
+- Riwayat sinyal per AP, urutan daftar, dan ekspor hasil scan ke CSV.
 - Auto-refresh tiap 30 detik dengan tombol Jeda/Lanjutkan.
 - Panduan langsung saat izin ditolak, lokasi mati, WiFi mati, atau kuota scan habis.
 
@@ -49,14 +52,21 @@ Bila muncul "Aplikasi tidak terpasang" saat memperbarui, hapus dulu versi lama. 
 lib/
   main.dart                          navigasi tiga tab dan siklus hidup aplikasi
   models/wifi_ap.dart                data AP, konversi frekuensi ke channel
+  models/wifi_connection.dart        koneksi yang sedang dipakai HP
   services/wifi_scanner_service.dart izin, scan, auto-refresh
   services/channel_analyzer.dart     skor interferensi dan rekomendasi
+  services/channel_advice.dart       saran untuk channel router sendiri
+  services/connection_monitor.dart   sinyal langsung tiap 2 detik
+  services/signal_history.dart       riwayat dan rata-rata RSSI
   services/scan_throttle.dart        kuota 4 scan per 2 menit
-  services/device_settings.dart      status WiFi dan pintasan ke Setelan
+  services/own_router_store.dart     menyimpan pilihan "router saya"
+  services/ap_query.dart             filter dan urutan daftar AP
+  services/scan_csv.dart             format ekspor CSV
+  services/device_settings.dart      jembatan ke kode Android (Kotlin)
   screens/                           Dashboard, Grafik, Info
   widgets/                           kartu, grafik, dan indikator
   theme/                             warna dan tema gelap
-test/                                tes konversi, analisis, dan kuota scan
+test/                                tes logika dan tampilan
 ```
 
 ## Izin Android
