@@ -22,6 +22,9 @@ class DeviceSettings {
     return map == null ? null : WifiConnection.fromMap(map);
   }
 
+  /// Alamat router di jaringan WiFi saat ini, atau `null` bila tidak ada.
+  Future<String?> gateway() => _channel.invokeMethod<String>('gateway');
+
   /// Membuka dialog simpan file. Bernilai `false` bila pengguna membatalkan.
   Future<bool> saveCsv(String name, String content) =>
       _callBool('saveCsv', {'name': name, 'content': content});

@@ -27,7 +27,7 @@ class SignalTrendChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final caption = Theme.of(
       context,
-    ).textTheme.bodySmall?.copyWith(color: AppColors.textMuted);
+    ).textTheme.bodySmall?.copyWith(color: context.colors.textMuted);
     if (samples.length < 2) {
       return Text('Grafik muncul setelah ada dua data.', style: caption);
     }
@@ -56,9 +56,16 @@ class SignalTrendChart extends StatelessWidget {
                 horizontalLines: [
                   HorizontalLine(
                     y: comfortableRssi,
-                    color: AppColors.traceMuted,
+                    color: context.colors.traceMuted,
                     strokeWidth: 1,
                     dashArray: [4, 4],
+                    label: HorizontalLineLabel(
+                      show: true,
+                      alignment: Alignment.bottomLeft,
+                      padding: const EdgeInsets.only(top: 2),
+                      style: caption,
+                      labelResolver: (_) => 'Batas nyaman video call',
+                    ),
                   ),
                 ],
               ),
@@ -68,11 +75,11 @@ class SignalTrendChart extends StatelessWidget {
                     for (final (index, rssi) in samples.indexed)
                       FlSpot((firstX + index).toDouble(), rssi.toDouble()),
                   ],
-                  color: AppColors.trace,
+                  color: context.colors.trace,
                   dotData: const FlDotData(show: false),
                   belowBarData: BarAreaData(
                     show: true,
-                    color: AppColors.trace.withValues(alpha: 0.12),
+                    color: context.colors.trace.withValues(alpha: 0.12),
                   ),
                 ),
               ],
@@ -82,8 +89,7 @@ class SignalTrendChart extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         Text(
-          'Terendah $lowest dBm, tertinggi $highest dBm. '
-          'Garis putus-putus: -67 dBm, batas nyaman video call.',
+          'Terendah $lowest dBm, tertinggi $highest dBm',
           style: caption,
         ),
       ],

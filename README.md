@@ -1,15 +1,19 @@
 # WiFi Channel & Signal Analyzer
 
-Aplikasi Android (Flutter) untuk memindai WiFi sekitar, melihat kepadatan channel, dan memilih channel router yang paling lengang. Semua proses berjalan di HP, tanpa server dan tanpa izin internet pada build release.
+Aplikasi Android (Flutter) untuk memindai WiFi sekitar, melihat kepadatan channel, dan memilih channel router yang paling lengang. Semua proses berjalan di HP, tanpa server. Internet hanya dipakai saat kamu menekan **Cek koneksi**, yaitu untuk ping ke 8.8.8.8.
 
 ## Fitur
 
-- Daftar AP: SSID, BSSID, RSSI, frekuensi, channel, lebar channel, dan keamanan.
+- Ringkasan: kekuatan WiFi yang dipakai dan channel yang disarankan, dalam bahasa sehari-hari.
+- Daftar jaringan: SSID, BSSID, RSSI, frekuensi, channel, lebar channel, dan keamanan.
 - Filter pita (Semua, 2.4 GHz, 5 GHz) dan pencarian SSID.
-- Grafik spektrum per AP dan jumlah AP per channel.
+- Grafik spektrum dengan nama jaringan, dan jumlah jaringan per channel.
 - Rekomendasi channel berdasarkan jumlah AP, rata-rata RSSI empat scan terakhir, dan besar overlap.
 - Sinyal langsung untuk WiFi yang sedang dipakai, diperbarui tiap 2 detik, plus saran pindah channel.
 - Router sendiri otomatis dikecualikan dari hitungan interferensi. Pilihan manual tersimpan.
+- Cek koneksi: ping ke router dan internet untuk mencari letak masalahnya.
+- Catatan sinyal tiap ruangan untuk menemukan titik lemah.
+- Mode terang dan gelap mengikuti setelan HP.
 - Riwayat sinyal per AP, urutan daftar, dan ekspor hasil scan ke CSV.
 - Auto-refresh tiap 30 detik dengan tombol Jeda/Lanjutkan.
 - Panduan langsung saat izin ditolak, lokasi mati, WiFi mati, atau kuota scan habis.
@@ -50,9 +54,11 @@ Bila muncul "Aplikasi tidak terpasang" saat memperbarui, hapus dulu versi lama. 
 
 ```
 lib/
-  main.dart                          navigasi tiga tab dan siklus hidup aplikasi
+  main.dart                          navigasi empat tab dan siklus hidup aplikasi
   models/wifi_ap.dart                data AP, konversi frekuensi ke channel
   models/wifi_connection.dart        koneksi yang sedang dipakai HP
+  models/ping_result.dart            hasil ping ke router atau internet
+  models/room_reading.dart           catatan sinyal satu ruangan
   services/wifi_scanner_service.dart izin, scan, auto-refresh
   services/channel_analyzer.dart     skor interferensi dan rekomendasi
   services/channel_advice.dart       saran untuk channel router sendiri
@@ -62,10 +68,13 @@ lib/
   services/own_router_store.dart     menyimpan pilihan "router saya"
   services/ap_query.dart             filter dan urutan daftar AP
   services/scan_csv.dart             format ekspor CSV
+  services/network_check.dart        cek koneksi dan letak masalahnya
+  services/room_log.dart             simpan dan urutkan catatan ruangan
   services/device_settings.dart      jembatan ke kode Android (Kotlin)
-  screens/                           Dashboard, Grafik, Info
+  screens/                           Ringkasan, Jaringan, Grafik, Alat, Panduan
   widgets/                           kartu, grafik, dan indikator
-  theme/                             warna dan tema gelap
+  theme/                             warna untuk mode terang dan gelap
+assets/fonts/                        font Barlow (SIL Open Font License)
 test/                                tes logika dan tampilan
 ```
 
@@ -75,5 +84,6 @@ test/                                tes logika dan tampilan
 | --- | --- |
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Diwajibkan Android untuk memindai WiFi |
 | `ACCESS_WIFI_STATE`, `CHANGE_WIFI_STATE` | Membaca hasil scan dan memicu scan |
+| `INTERNET` | Ping untuk fitur Cek koneksi |
 
 `NEARBY_WIFI_DEVICES` tidak dipakai karena tidak menggantikan izin lokasi untuk `startScan()` dan `getScanResults()`.

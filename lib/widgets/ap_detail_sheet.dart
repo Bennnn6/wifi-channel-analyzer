@@ -6,6 +6,7 @@ import '../models/wifi_ap.dart';
 import '../services/signal_history.dart';
 import '../services/wifi_scanner_service.dart';
 import '../theme/app_theme.dart';
+import 'signal_indicator.dart';
 import 'signal_trend_chart.dart';
 
 /// Detail lengkap satu AP, riwayat sinyal, dan penanda router sendiri.
@@ -19,7 +20,7 @@ class ApDetailSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final rows = {
       'BSSID': ap.bssid,
-      'Sinyal': '${ap.rssi} dBm (${ap.signalLevel.label})',
+      'Sinyal': '${ap.rssi} dBm',
       'Pita': ap.band.label,
       'Channel primer': '${ap.channel ?? 'tidak dikenal'}',
       'Frekuensi': '${ap.frequencyMhz} MHz',
@@ -38,8 +39,12 @@ class ApDetailSheet extends StatelessWidget {
           children: [
             Text(
               ap.displaySsid,
-              style: Theme.of(context).textTheme.headlineSmall,
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
+            const SizedBox(height: 10),
+            SignalScale(rssi: ap.rssi),
             const SizedBox(height: 12),
             for (final MapEntry(:key, :value) in rows.entries)
               Padding(
@@ -51,7 +56,7 @@ class ApDetailSheet extends StatelessWidget {
                       width: 140,
                       child: Text(
                         key,
-                        style: const TextStyle(color: AppColors.textMuted),
+                        style: TextStyle(color: context.colors.textMuted),
                       ),
                     ),
                     Expanded(child: Text(value)),
@@ -75,7 +80,7 @@ class ApDetailSheet extends StatelessWidget {
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Ini router saya'),
                 subtitle: const Text(
-                  'Tidak dihitung sebagai interferensi saat memilih channel.',
+                  'Tidak dihitung sebagai gangguan saat memilih channel.',
                 ),
                 value: service.isOwn(ap),
                 onChanged: (own) => unawaited(service.setOwn(ap, own: own)),

@@ -7,11 +7,12 @@ import '../theme/app_theme.dart';
 import '../widgets/channel_bar_chart.dart';
 import '../widgets/channel_ranking.dart';
 import '../widgets/panel.dart';
+import '../widgets/pill_selector.dart';
 import '../widgets/scan_status.dart';
 import '../widgets/spectrum_axis.dart';
 import '../widgets/spectrum_chart.dart';
 
-/// Tab 2: spektrum, jumlah AP per channel, dan peringkat channel.
+/// Tab Grafik: spektrum, jumlah jaringan per channel, dan peringkat channel.
 class ChannelChartScreen extends StatefulWidget {
   const ChannelChartScreen({required this.service, super.key});
 
@@ -24,6 +25,7 @@ class ChannelChartScreen extends StatefulWidget {
 class _ChannelChartScreenState extends State<ChannelChartScreen> {
   WifiBand _band = WifiBand.ghz24;
   String? _selectedBssid;
+  int? _selectedChannel;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -35,140 +37,165 @@ class _ChannelChartScreenState extends State<ChannelChartScreen> {
         for (final ap in service.accessPoints)
           if (ap.band == _band) ap,
       ];
-      final selected = aps
-          .where((ap) => ap.bssid == _selectedBssid)
-          .firstOrNull;
-      final is24 = _band == WifiBand.ghz24;
       final channels = ChannelAnalyzer.chartChannels(analysis, aps);
       final axis = SpectrumAxis(_band, channels);
+      final is24 = _band == WifiBand.ghz24;
 
       return ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
         children: [
           ScanStatus(service: service),
-          const SizedBox(height: 12),
-          SegmentedButton<WifiBand>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: WifiBand.ghz24, label: Text('2.4 GHz')),
-              ButtonSegment(value: WifiBand.ghz5, label: Text('5 GHz')),
+          PillSelector<WifiBand>(
+            options: [
+              for (final band in [WifiBand.ghz24, WifiBand.ghz5])
+                (band, band.label),
             ],
-            selected: {_band},
-            onSelectionChanged: (selection) => setState(() {
-              _band = selection.first;
+            selected: _band,
+            onSelected: (band) => setState(() {
+              _band = band;
               _selectedBssid = null;
+              _selectedChannel = null;
             }),
           ),
           const SizedBox(height: 12),
-          _ChartPanel(
-            title: 'Spektrum sinyal',
-            subtitle:
-                'Makin terang areanya, makin banyak AP yang bertumpuk. '
-                'Sumbu tegak dalam dBm.',
-            isEmpty: aps.isEmpty,
-            minChartWidth: is24 ? 0 : 36 + axis.length * 7.0,
-            chart: SpectrumChart(
-              axis: axis,
-              accessPoints: aps,
-              selectedBssid: _selectedBssid,
-              onSelected: (ap) => setState(() => _selectedBssid = ap?.bssid),
-            ),
-            footer: _SelectedAp(ap: selected),
-          ),
-          const SizedBox(height: 8),
-          _ChartPanel(
-            title: 'Jumlah AP per channel',
-            subtitle: is24
-                ? 'Channel 1, 6, dan 11 tidak saling overlap. Tahan batang '
-                      'untuk detail.'
-                : 'Channel DFS (52 sampai 144) hanya tampil bila ada AP-nya. '
-                      'Tahan batang untuk detail.',
-            isEmpty: aps.isEmpty,
-            minChartWidth: is24 ? 0 : 28 + channels.length * 28.0,
-            chart: ChannelBarChart(analysis: analysis, channels: channels),
-            footer: Wrap(
-              spacing: 16,
-              runSpacing: 4,
-              children: [
-                const _LegendItem(AppColors.highlight, 'Rekomendasi'),
-                _LegendItem(AppColors.trace, is24 ? '1, 6, 11' : 'Non-DFS'),
-                const _LegendItem(AppColors.traceMuted, 'Lainnya'),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
           Panel(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Peringkat channel ${_band.label}',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Bar pendek berarti interferensi rendah. Jumlah AP termasuk '
-                  'yang overlap dari channel sebelah.',
-                  style: TextStyle(color: AppColors.textMuted),
-                ),
-                const SizedBox(height: 8),
-                ChannelRanking(
-                  stats: analysis.ranking,
-                  recommendedChannel: analysis.recommended.channel,
-                ),
-              ],
+            title: 'Siapa memakai channel mana',
+            subtitle:
+                'Makin tinggi, makin kuat. Yang bertumpuk saling mengganggu.',
+            child: _ChartArea(
+              isEmpty: aps.isEmpty,
+              minWidth: is24 ? 0 : 36 + axis.length * 7.0,
+              chart: SpectrumChart(
+                axis: axis,
+                accessPoints: aps,
+                ownBssids: {
+                  for (final ap in aps)
+                    if (service.isOwn(ap)) ap.bssid,
+                },
+                selectedBssid: _selectedBssid,
+                onSelected: (ap) => setState(() => _selectedBssid = ap?.bssid),
+              ),
+              footer: _describeNetwork(aps),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Panel(
+            title: 'Seberapa ramai tiap channel',
+            subtitle: 'Jumlah jaringan lain, tidak termasuk WiFi kamu.',
+            child: _ChartArea(
+              isEmpty: aps.isEmpty,
+              minWidth: is24 ? 0 : 28 + channels.length * 28.0,
+              chart: ChannelBarChart(
+                analysis: analysis,
+                channels: channels,
+                selectedChannel: _selectedChannel,
+                onSelected: (channel) =>
+                    setState(() => _selectedChannel = channel),
+              ),
+              footer: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 16,
+                    runSpacing: 4,
+                    children: [
+                      _LegendItem(context.colors.highlight, 'Disarankan'),
+                      _LegendItem(
+                        context.colors.trace,
+                        is24 ? 'Pilihan lain (1, 6, 11)' : 'Pilihan lain',
+                      ),
+                      _LegendItem(context.colors.traceMuted, 'Hindari'),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _describeChannel(analysis, channels),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Panel(
+            title: 'Urutan channel terbaik',
+            subtitle: 'Bar pendek berarti gangguannya sedikit.',
+            child: ChannelRanking(
+              stats: analysis.ranking,
+              recommendedChannel: analysis.recommended.channel,
             ),
           ),
         ],
       );
     },
   );
+
+  Widget _hint(String text) =>
+      Text(text, style: TextStyle(color: context.colors.textMuted));
+
+  Widget _describeNetwork(List<WifiAp> aps) {
+    final ap = aps.where((ap) => ap.bssid == _selectedBssid).firstOrNull;
+    if (ap == null) {
+      return _hint('Ketuk satu bidang untuk detailnya.');
+    }
+    return Text(
+      '${ap.displaySsid}: channel ${ap.channel ?? '?'}, ${ap.widthLabel}, '
+      '${ap.rssi} dBm (${ap.signalLevel.label.toLowerCase()})',
+    );
+  }
+
+  Widget _describeChannel(BandAnalysis analysis, List<int> channels) {
+    final channel = _selectedChannel;
+    if (channel == null || !channels.contains(channel)) {
+      return _hint('Ketuk satu batang untuk detailnya.');
+    }
+    final stat = analysis.statFor(channel);
+    final strongest = stat.strongestRssi;
+    return Text(
+      'Channel $channel ${stat.load.label.toLowerCase()}: '
+      '${stat.apCount} jaringan di sini, '
+      '${stat.overlapCount - stat.apCount} bertumpuk dari channel lain'
+      '${strongest == null ? '' : ', terkuat $strongest dBm'}.',
+    );
+  }
 }
 
-class _ChartPanel extends StatelessWidget {
-  const _ChartPanel({
-    required this.title,
-    required this.subtitle,
+/// Area grafik dengan keterangan di bawahnya. Bila grafik lebih lebar dari
+/// layar, muncul scrollbar yang selalu terlihat.
+class _ChartArea extends StatelessWidget {
+  const _ChartArea({
     required this.isEmpty,
-    required this.minChartWidth,
+    required this.minWidth,
     required this.chart,
     required this.footer,
   });
 
-  final String title;
-  final String subtitle;
   final bool isEmpty;
-
-  /// Grafik bisa digeser ke samping bila lebih lebar dari layar.
-  final double minChartWidth;
+  final double minWidth;
   final Widget chart;
   final Widget footer;
 
   @override
-  Widget build(BuildContext context) => Panel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) {
+    if (isEmpty) {
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: 32),
+        child: Text(
+          'Belum ada jaringan di pita ini.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: context.colors.textMuted),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(subtitle, style: const TextStyle(color: AppColors.textMuted)),
-        const SizedBox(height: 16),
         SizedBox(
           height: 240,
-          child: isEmpty
-              ? const Center(
-                  child: Text(
-                    'Belum ada AP terdeteksi di pita ini.',
-                    style: TextStyle(color: AppColors.textMuted),
-                  ),
-                )
-              : _WideChart(minWidth: minChartWidth, child: chart),
+          child: _WideChart(minWidth: minWidth, child: chart),
         ),
         const SizedBox(height: 12),
         footer,
       ],
-    ),
-  );
+    );
+  }
 }
 
 /// Memberi scrollbar yang selalu terlihat bila grafik lebih lebar dari layar.
@@ -208,40 +235,6 @@ class _WideChartState extends State<_WideChart> {
       );
     },
   );
-}
-
-class _SelectedAp extends StatelessWidget {
-  const _SelectedAp({required this.ap});
-
-  final WifiAp? ap;
-
-  @override
-  Widget build(BuildContext context) {
-    final ap = this.ap;
-    if (ap == null) {
-      return const Text(
-        'Ketuk salah satu bidang untuk melihat nama AP.',
-        style: TextStyle(color: AppColors.textMuted),
-      );
-    }
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            ap.displaySsid,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: AppColors.highlightText,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Text('Ch ${ap.channel ?? '?'}, ${ap.widthLabel}, ${ap.rssi} dBm'),
-      ],
-    );
-  }
 }
 
 class _LegendItem extends StatelessWidget {

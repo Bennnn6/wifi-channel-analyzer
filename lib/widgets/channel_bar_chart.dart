@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import '../services/channel_analyzer.dart';
 import '../theme/app_theme.dart';
 
-/// Jumlah AP per channel primer. Tahan sebuah batang untuk melihat detail.
+/// Jumlah jaringan per channel primer. Ketuk sebuah batang untuk detailnya.
 class ChannelBarChart extends StatelessWidget {
   const ChannelBarChart({
     required this.analysis,
     required this.channels,
+    required this.selectedChannel,
+    required this.onSelected,
     super.key,
   });
 
@@ -18,6 +20,8 @@ class ChannelBarChart extends StatelessWidget {
 
   /// Nomor channel yang digambar, urut dari kiri.
   final List<int> channels;
+  final int? selectedChannel;
+  final ValueChanged<int?> onSelected;
 
   @override
   Widget build(BuildContext context) {
@@ -25,9 +29,8 @@ class ChannelBarChart extends StatelessWidget {
     final recommended = analysis.recommended.channel;
     final highest = analysis.busiest?.apCount ?? 0;
     final interval = math.max(1, (highest / 4).ceil()).toDouble();
-    final textTheme = Theme.of(context).textTheme;
-    final labelStyle = textTheme.labelSmall?.copyWith(
-      color: AppColors.textMuted,
+    final labelStyle = Theme.of(context).textTheme.labelSmall?.copyWith(
+      color: context.colors.textMuted,
       fontFeatures: tabularFigures,
     );
 
@@ -41,7 +44,7 @@ class ChannelBarChart extends StatelessWidget {
           drawVerticalLine: false,
           horizontalInterval: interval,
           getDrawingHorizontalLine: (_) =>
-              const FlLine(color: AppColors.grid, strokeWidth: 1),
+              FlLine(color: context.colors.grid, strokeWidth: 1),
         ),
         titlesData: FlTitlesData(
           topTitles: const AxisTitles(),
@@ -69,7 +72,7 @@ class ChannelBarChart extends StatelessWidget {
                     '$channel',
                     style: channel == recommended
                         ? labelStyle?.copyWith(
-                            color: AppColors.highlightText,
+                            color: context.colors.highlightText,
                             fontWeight: FontWeight.w700,
                           )
                         : labelStyle,
@@ -80,17 +83,12 @@ class ChannelBarChart extends StatelessWidget {
           ),
         ),
         barTouchData: BarTouchData(
-          touchTooltipData: BarTouchTooltipData(
-            fitInsideHorizontally: true,
-            fitInsideVertically: true,
-            maxContentWidth: 180,
-            getTooltipColor: (_) => AppColors.panelRaised,
-            getTooltipItem: (group, _, _, _) => BarTooltipItem(
-              _describe(analysis.statFor(group.x)),
-              textTheme.bodySmall ?? const TextStyle(color: AppColors.text),
-              textAlign: TextAlign.start,
-            ),
-          ),
+          handleBuiltInTouches: false,
+          touchExtraThreshold: const EdgeInsets.all(10),
+          touchCallback: (event, response) {
+            if (event is! FlTapUpEvent) return;
+            onSelected(response?.spot?.touchedBarGroup.x);
+          },
         ),
         barGroups: [
           for (final stat in channels.map(analysis.statFor))
@@ -101,10 +99,13 @@ class ChannelBarChart extends StatelessWidget {
                   toY: stat.apCount.toDouble(),
                   width: 14,
                   color: stat.channel == recommended
-                      ? AppColors.highlight
+                      ? context.colors.highlight
                       : candidates.contains(stat.channel)
-                      ? AppColors.trace
-                      : AppColors.traceMuted,
+                      ? context.colors.trace
+                      : context.colors.traceMuted,
+                  borderSide: stat.channel == selectedChannel
+                      ? BorderSide(color: context.colors.text, width: 2)
+                      : BorderSide.none,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(4),
                   ),
@@ -114,15 +115,5 @@ class ChannelBarChart extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  static String _describe(ChannelStat stat) {
-    final strongest = stat.strongestRssi;
-    return [
-      'Channel ${stat.channel}: ${stat.load.label}',
-      '${stat.apCount} AP di channel ini',
-      '${stat.overlapCount} AP overlap',
-      if (strongest != null) 'Terkuat $strongest dBm',
-    ].join('\n');
   }
 }

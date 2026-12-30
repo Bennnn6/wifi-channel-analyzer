@@ -5,11 +5,10 @@ import '../models/wifi_connection.dart';
 import '../services/channel_advice.dart';
 import '../services/connection_monitor.dart';
 import '../theme/app_theme.dart';
-import 'panel.dart';
 import 'signal_indicator.dart';
 import 'signal_trend_chart.dart';
 
-/// Kondisi koneksi saat ini, sinyal langsung, dan saran untuk routernya.
+/// Kesimpulan kondisi WiFi yang sedang dipakai, dalam bahasa sehari-hari.
 class ConnectionCard extends StatelessWidget {
   const ConnectionCard({
     required this.connection,
@@ -21,68 +20,67 @@ class ConnectionCard extends StatelessWidget {
   final WifiConnection connection;
   final List<int> samples;
 
-  /// `null` bila AP ini belum ada di hasil scan.
+  /// `null` bila jaringan ini belum ada di hasil scan.
   final ChannelAdvice? advice;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final level = connection.signalLevel;
     final advice = this.advice;
     final speed = connection.linkSpeedMbps;
+    final muted = TextStyle(color: context.colors.textMuted);
 
-    return Panel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Tersambung ke',
-            style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              SignalBars(level: level),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  connection.ssid ?? WifiAp.hiddenLabel,
-                  style: textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '${connection.rssi} dBm',
-                style: textTheme.titleMedium?.copyWith(
-                  fontFeatures: tabularFigures,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            [
-              level.label,
-              'channel ${connection.channel ?? '?'}',
-              if (speed != null) 'link $speed Mbps',
-            ].join(', '),
-            style: textTheme.bodySmall?.copyWith(color: AppColors.textMuted),
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'Tersambung ke ${connection.ssid ?? WifiAp.hiddenLabel}',
+          style: muted,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        ConnectionHeadline(
+          'Sinyal ${connection.signalLevel.label.toLowerCase()}',
+        ),
+        const SizedBox(height: 10),
+        SignalScale(rssi: connection.rssi),
+        const SizedBox(height: 14),
+        SignalTrendChart(
+          samples: samples,
+          capacity: ConnectionMonitor.maxSamples,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          [
+            '${connection.rssi} dBm',
+            'channel ${connection.channel ?? '?'}',
+            if (speed != null) 'kecepatan $speed Mbps',
+          ].join(', '),
+          style: muted,
+        ),
+        if (advice != null) ...[
           const SizedBox(height: 12),
-          SignalTrendChart(
-            samples: samples,
-            capacity: ConnectionMonitor.maxSamples,
-          ),
-          if (advice != null) ...[
-            const SizedBox(height: 12),
-            _AdviceRow(advice: advice),
-          ],
+          _AdviceRow(advice: advice),
         ],
-      ),
+      ],
     );
   }
+}
+
+/// Kalimat besar di bagian atas Ringkasan.
+class ConnectionHeadline extends StatelessWidget {
+  const ConnectionHeadline(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    text,
+    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+      fontSize: 28,
+      height: 1.15,
+      fontWeight: FontWeight.w700,
+    ),
+  );
 }
 
 class _AdviceRow extends StatelessWidget {
@@ -99,7 +97,7 @@ class _AdviceRow extends StatelessWidget {
         Icon(
           keep ? Icons.check_circle_outline : Icons.swap_horiz,
           size: 20,
-          color: keep ? AppColors.good : AppColors.highlightText,
+          color: keep ? context.colors.good : context.colors.highlightText,
         ),
         const SizedBox(width: 10),
         Expanded(child: Text(advice.message)),

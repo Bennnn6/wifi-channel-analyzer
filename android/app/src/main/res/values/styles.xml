@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="app_background">#0F1920</color>
+    <!-- Latar ikon aplikasi dan latar layar saat aplikasi dibuka. -->
+    <color name="icon_background">#1B78AD</color>
+    <color name="app_background">#F1F3F5</color>
 
     <!-- Tampil saat Flutter engine masih dimuat. -->
-    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@color/app_background</item>
     </style>
 
-    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@color/app_background</item>
     </style>
 </resources>

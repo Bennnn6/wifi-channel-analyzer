@@ -38,6 +38,16 @@ void main() {
       expect(result.recommended.channel, 11);
     });
 
+    test('channel dengan skor hampir sama ditandai setara', () {
+      final result = analyzer.analyze(WifiBand.ghz24, [
+        _ap(2412, -79),
+        _ap(2437, -50),
+        _ap(2462, -81),
+      ]);
+      expect(result.recommended.channel, 11);
+      expect(result.equivalents.map((stat) => stat.channel), [1]);
+    });
+
     test('AP di channel 3 membebani channel 1 dan 6, tetapi tidak 11', () {
       final result = analyzer.analyze(WifiBand.ghz24, [_ap(2422, -50)]);
       expect(result.statFor(1).overlapCount, 1);

@@ -45,8 +45,8 @@ class ChannelAdvice {
   String get message => switch (verdict) {
     ChannelVerdict.keep => 'Channel $current sudah cocok, tidak perlu pindah.',
     ChannelVerdict.misaligned =>
-      'Channel $current di luar 1, 6, dan 11, jadi overlap dengan channel '
-          'tetangga. Pindahkan router ke channel $recommended.',
+      'Channel $current bertumpuk dengan channel tetangga. Pindahkan router '
+          'ke channel $recommended.',
     ChannelVerdict.crowded =>
       'Channel $current lebih ramai. Channel $recommended lebih lengang untuk '
           'router ini.',

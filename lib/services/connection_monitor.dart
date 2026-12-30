@@ -19,10 +19,14 @@ class ConnectionMonitor extends ChangeNotifier {
   WifiConnection? _connection;
   Timer? _timer;
   bool _isReading = false;
+  bool _hasRead = false;
   bool _disposed = false;
 
   /// `null` bila HP tidak tersambung ke WiFi.
   WifiConnection? get connection => _connection;
+
+  /// Bernilai `true` setelah koneksi pernah berhasil dibaca.
+  bool get hasRead => _hasRead;
 
   /// RSSI dari yang terlama ke terbaru untuk AP yang sedang dipakai.
   List<int> get samples => List.unmodifiable(_samples);
@@ -46,6 +50,7 @@ class ConnectionMonitor extends ChangeNotifier {
       if (_disposed) return;
       if (latest?.bssid != _connection?.bssid) _samples.clear();
       _connection = latest;
+      _hasRead = true;
       if (latest != null) {
         _samples.add(latest.rssi);
         if (_samples.length > maxSamples) _samples.removeAt(0);

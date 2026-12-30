@@ -7,35 +7,78 @@ import 'package:wifi_channel_analyzer/services/channel_advice.dart';
 import 'package:wifi_channel_analyzer/services/channel_analyzer.dart';
 import 'package:wifi_channel_analyzer/theme/app_theme.dart';
 import 'package:wifi_channel_analyzer/widgets/channel_bar_chart.dart';
+import 'package:wifi_channel_analyzer/widgets/channel_lanes.dart';
 import 'package:wifi_channel_analyzer/widgets/connection_card.dart';
+import 'package:wifi_channel_analyzer/widgets/signal_indicator.dart';
 import 'package:wifi_channel_analyzer/widgets/spectrum_axis.dart';
 import 'package:wifi_channel_analyzer/widgets/spectrum_chart.dart';
 
 Widget _host(Widget child) => MaterialApp(
-  theme: buildAppTheme(),
+  theme: buildAppTheme(Brightness.light),
   home: Scaffold(
     body: Center(child: SizedBox(width: 400, height: 300, child: child)),
   ),
 );
 
 void main() {
-  testWidgets('ketiga tab bisa dibuka tanpa hasil scan', (tester) async {
-    // Layar tinggi supaya seluruh isi Dashboard terlihat tanpa digulir.
-    tester.view.physicalSize = const Size(800, 1600);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-
+  testWidgets('keempat tab dan panduan bisa dibuka', (tester) async {
     await tester.pumpWidget(const WifiAnalyzerApp());
     await tester.pump();
-    expect(find.text('Cari SSID'), findsOneWidget);
+    expect(find.text('Scan sekarang'), findsOneWidget);
+
+    await tester.tap(find.text('Jaringan'));
+    await tester.pump();
+    expect(find.text('Cari nama WiFi'), findsOneWidget);
 
     await tester.tap(find.text('Grafik'));
     await tester.pump();
-    expect(find.text('Spektrum sinyal'), findsOneWidget);
+    expect(find.text('Siapa memakai channel mana'), findsOneWidget);
 
-    await tester.tap(find.text('Info'));
+    await tester.tap(find.text('Alat'));
     await tester.pump();
-    expect(find.text('Arti nilai RSSI'), findsOneWidget);
+    expect(find.text('Internet lambat?'), findsOneWidget);
+    expect(find.text('Sinyal tiap ruangan'), findsOneWidget);
+    expect(find.text('Scan sekarang'), findsNothing);
+
+    await tester.tap(find.byTooltip('Panduan dan istilah'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Memperbaiki WiFi rumah'), findsOneWidget);
+  });
+
+  testWidgets('warna mengikuti mode gelap HP', (tester) async {
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.pumpWidget(const WifiAnalyzerApp());
+    await tester.pump();
+    final context = tester.element(find.text('Scan sekarang'));
+    expect(context.colors, same(AppColors.dark));
+  });
+
+  test('penanda skala sinyal sejalan dengan kategorinya', () {
+    expect(SignalScale.positionOf(-120), 0);
+    expect(SignalScale.positionOf(-75), 0.25);
+    expect(SignalScale.positionOf(-67), 0.5);
+    expect(SignalScale.positionOf(-55), 0.75);
+    expect(SignalScale.positionOf(-20), 1);
+  });
+
+  testWidgets('channel yang disarankan diberi tanda', (tester) async {
+    final analysis = const ChannelAnalyzer().analyze(WifiBand.ghz24, const [
+      WifiAp(ssid: 'A', bssid: 'a', rssi: -50, frequencyMhz: 2412),
+      WifiAp(ssid: 'B', bssid: 'b', rssi: -60, frequencyMhz: 2437),
+    ]);
+    await tester.pumpWidget(
+      _host(
+        ChannelLanes(
+          stats: analysis.ranking,
+          recommendedChannel: analysis.recommended.channel,
+        ),
+      ),
+    );
+    expect(find.text('11'), findsOneWidget);
+    expect(find.text('Pilih ini'), findsOneWidget);
+    expect(find.text('1 jaringan'), findsNWidgets(2));
   });
 
   testWidgets('grafik 5 GHz menampilkan channel 36 dan 161', (tester) async {
@@ -51,6 +94,7 @@ void main() {
         SpectrumChart(
           axis: SpectrumAxis(WifiBand.ghz5, channels),
           accessPoints: aps,
+          ownBssids: const {'b'},
           selectedBssid: 'a',
           onSelected: (_) {},
         ),
@@ -61,7 +105,14 @@ void main() {
     expect(find.text('161'), findsOneWidget);
 
     await tester.pumpWidget(
-      _host(ChannelBarChart(analysis: analysis, channels: channels)),
+      _host(
+        ChannelBarChart(
+          analysis: analysis,
+          channels: channels,
+          selectedChannel: 161,
+          onSelected: (_) {},
+        ),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('36'), findsOneWidget);
@@ -86,8 +137,9 @@ void main() {
         ),
       ),
     );
-    expect(find.text('BEUNA'), findsOneWidget);
-    expect(find.text('-69 dBm'), findsOneWidget);
+    expect(find.text('Tersambung ke BEUNA'), findsOneWidget);
+    expect(find.text('Sinyal sedang'), findsOneWidget);
+    expect(find.textContaining('kecepatan 144 Mbps'), findsOneWidget);
     expect(find.textContaining('ke channel 1'), findsOneWidget);
     expect(find.textContaining('Terendah -72 dBm'), findsOneWidget);
   });

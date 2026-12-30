@@ -9,7 +9,7 @@ import 'ap_detail_sheet.dart';
 import 'panel.dart';
 import 'signal_indicator.dart';
 
-/// Kartu satu access point. Ketuk untuk melihat detail lengkap.
+/// Satu jaringan di daftar. Ketuk untuk melihat detail lengkap.
 class ApCard extends StatelessWidget {
   const ApCard({required this.ap, required this.service, super.key});
 
@@ -19,9 +19,8 @@ class ApCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final level = ap.signalLevel;
     final muted = textTheme.bodySmall?.copyWith(
-      color: AppColors.textMuted,
+      color: context.colors.textMuted,
       fontFeatures: tabularFigures,
     );
 
@@ -29,55 +28,64 @@ class ApCard extends StatelessWidget {
       onTap: () => unawaited(
         showModalBottomSheet<void>(
           context: context,
-          backgroundColor: AppColors.panel,
+          backgroundColor: context.colors.panel,
           showDragHandle: true,
           isScrollControlled: true,
           builder: (_) => ApDetailSheet(ap: ap, service: service),
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: Row(
         children: [
-          Row(
-            children: [
-              SignalBars(level: level),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  ap.displaySsid,
-                  style: textTheme.titleMedium,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+          SignalBars(level: ap.signalLevel),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        ap.displaySsid,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleMedium?.copyWith(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (service.isOwn(ap)) ...[
+                      const SizedBox(width: 8),
+                      const OwnBadge(),
+                    ],
+                  ],
                 ),
-              ),
-              const SizedBox(width: 8),
+                Text(
+                  [
+                    'Ch ${ap.channel ?? '?'}',
+                    ap.band.label,
+                    ap.securityLabel,
+                  ].join(', '),
+                  style: muted,
+                ),
+                Text(ap.bssid, style: muted),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
               Text(
                 '${ap.rssi} dBm',
-                style: textTheme.titleMedium?.copyWith(
+                style: textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w600,
                   fontFeatures: tabularFigures,
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SignalMeter(ap: ap),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(child: Text(ap.bssid, style: muted)),
-              Text(level.label, style: muted),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              _Tag(ap.channel == null ? 'Ch ?' : 'Ch ${ap.channel}'),
-              _Tag('${ap.frequencyMhz} MHz'),
-              _Tag('Lebar ${ap.channelWidthMhz == null ? '?' : ap.widthLabel}'),
-              _Tag(ap.securityLabel),
-              if (service.isOwn(ap)) const _Tag('Router saya', active: true),
+              Text(ap.signalLevel.label, style: muted),
             ],
           ),
         ],
@@ -86,25 +94,16 @@ class ApCard extends StatelessWidget {
   }
 }
 
-class _Tag extends StatelessWidget {
-  const _Tag(this.text, {this.active = false});
-
-  final String text;
-  final bool active;
+/// Penanda jaringan milik pengguna.
+class OwnBadge extends StatelessWidget {
+  const OwnBadge({super.key});
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-    decoration: BoxDecoration(
-      color: AppColors.panelRaised,
-      borderRadius: BorderRadius.circular(4),
-    ),
-    child: Text(
-      text,
-      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-        color: active ? AppColors.highlightText : AppColors.text,
-        fontFeatures: tabularFigures,
-      ),
+  Widget build(BuildContext context) => Text(
+    'WiFi kamu',
+    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+      color: context.colors.ownText,
+      fontWeight: FontWeight.w600,
     ),
   );
 }

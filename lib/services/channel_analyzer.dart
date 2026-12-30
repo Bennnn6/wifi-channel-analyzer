@@ -38,12 +38,18 @@ class ChannelStat {
   /// Skor interferensi. Makin kecil makin baik.
   final double score;
 
+  /// Skor saat channel mulai tergolong padat.
+  static const heavyScore = 3.0;
+
   ChannelLoad get load {
     if (overlapCount == 0) return ChannelLoad.empty;
     if (score < 1) return ChannelLoad.light;
-    if (score < 3) return ChannelLoad.moderate;
+    if (score < heavyScore) return ChannelLoad.moderate;
     return ChannelLoad.heavy;
   }
+
+  /// Tingkat keterisian untuk visual, dari 0 (kosong) sampai 1 (padat).
+  double get fill => math.min(1.0, score / heavyScore);
 }
 
 /// Hasil analisis satu pita frekuensi.
@@ -67,6 +73,15 @@ class BandAnalysis {
   final ChannelStat? busiest;
 
   ChannelStat get recommended => ranking.first;
+
+  /// Kandidat lain yang skornya praktis sama dengan [recommended].
+  ///
+  /// Selisih sekecil ini bisa berbalik di scan berikutnya, jadi bukan alasan
+  /// untuk pindah channel.
+  List<ChannelStat> get equivalents => [
+    for (final stat in ranking.skip(1))
+      if (stat.score - recommended.score < 0.1) stat,
+  ];
 
   ChannelStat statFor(int channel) =>
       channels.firstWhere((stat) => stat.channel == channel);

@@ -17,12 +17,6 @@ class ChannelRanking extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    // Skala bar minimal 3 (ambang "Padat") agar channel sepi tetap pendek.
-    final maxScore = stats.fold(
-      3.0,
-      (max, stat) => stat.score > max ? stat.score : max,
-    );
-
     return Column(
       children: [
         for (final stat in stats)
@@ -31,7 +25,7 @@ class ChannelRanking extends StatelessWidget {
             child: Row(
               children: [
                 SizedBox(
-                  width: 60,
+                  width: 58,
                   child: Text(
                     'Ch ${stat.channel}',
                     style: textTheme.bodyMedium?.copyWith(
@@ -40,8 +34,8 @@ class ChannelRanking extends StatelessWidget {
                           ? FontWeight.w700
                           : FontWeight.w400,
                       color: stat.channel == recommendedChannel
-                          ? AppColors.highlightText
-                          : AppColors.text,
+                          ? context.colors.highlightText
+                          : context.colors.text,
                     ),
                   ),
                 ),
@@ -49,17 +43,17 @@ class ChannelRanking extends StatelessWidget {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(3),
                     child: LinearProgressIndicator(
-                      value: stat.score / maxScore,
+                      value: stat.fill,
                       minHeight: 8,
-                      color: stat.load.color,
-                      backgroundColor: AppColors.grid,
+                      color: context.colors.load(stat.load),
+                      backgroundColor: context.colors.grid,
                     ),
                   ),
                 ),
                 SizedBox(
-                  width: 54,
+                  width: 80,
                   child: Text(
-                    '${stat.overlapCount} AP',
+                    '${stat.overlapCount} jaringan',
                     textAlign: TextAlign.end,
                     style: textTheme.bodySmall?.copyWith(
                       fontFeatures: tabularFigures,
@@ -67,12 +61,12 @@ class ChannelRanking extends StatelessWidget {
                   ),
                 ),
                 SizedBox(
-                  width: 62,
+                  width: 58,
                   child: Text(
                     stat.load.label,
                     textAlign: TextAlign.end,
                     style: textTheme.bodySmall?.copyWith(
-                      color: AppColors.textMuted,
+                      color: context.colors.textMuted,
                     ),
                   ),
                 ),

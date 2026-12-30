@@ -32,6 +32,7 @@ class MainActivity : FlutterActivity() {
                     "openWifiSettings" ->
                         result.success(openSettings(Settings.ACTION_WIFI_SETTINGS))
                     "connection" -> result.success(readConnection())
+                    "gateway" -> result.success(readGateway())
                     "saveCsv" -> saveCsv(call, result)
                     else -> result.notImplemented()
                 }
@@ -61,6 +62,14 @@ class MainActivity : FlutterActivity() {
             "frequencyMhz" to info.frequency,
             "linkSpeedMbps" to info.linkSpeed,
         )
+    }
+
+    /** Android menyimpan IPv4 sebagai Int dengan oktet pertama di byte terendah. */
+    @Suppress("DEPRECATION")
+    private fun readGateway(): String? {
+        val address = wifiManager.dhcpInfo?.gateway ?: 0
+        if (address == 0) return null
+        return (0..3).joinToString(".") { octet -> (address shr (octet * 8) and 0xFF).toString() }
     }
 
     private fun saveCsv(call: MethodCall, result: MethodChannel.Result) {
