@@ -5,9 +5,7 @@ import 'package:wifi_channel_analyzer/services/network_check.dart';
 import 'package:wifi_channel_analyzer/services/room_log.dart';
 
 class _MemoryStore extends RoomStore {
-  _MemoryStore([this.saved = const []]);
-
-  List<RoomReading> saved;
+  List<RoomReading> saved = const [];
 
   @override
   Future<List<RoomReading>> load() async => saved;
